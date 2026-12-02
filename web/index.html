@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>攻击波 · 中医诊疗平台</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header>
+  <h1>攻击波 · 中医诊疗平台</h1>
+  <span class="sub">教学演示 · 非医疗器械</span>
+  <span class="spacer"></span>
+  <span id="llmBadge" class="badge off">AI 未配置</span>
+</header>
+
+<nav>
+  <button data-tab="clinic" class="active">门诊</button>
+  <button data-tab="rx">开方</button>
+  <button data-tab="knowledge">知识库</button>
+  <button data-tab="assistant">AI 辨证参考</button>
+</nav>
+
+<main>
+
+  <!-- ========== 门诊 ========== -->
+  <section id="panel-clinic" class="panel active">
+    <div class="grid two">
+      <div class="card">
+        <h2>患者 <span class="tip" id="patientCount"></span></h2>
+        <div class="row" style="margin-bottom:10px">
+          <input id="patientSearch" placeholder="搜索姓名 / 电话">
+        </div>
+        <ul class="list" id="patientList"></ul>
+        <h2 style="margin-top:16px">新建患者</h2>
+        <div class="row">
+          <div><label>姓名</label><input id="pName" placeholder="必填"></div>
+          <div class="fixed" style="width:90px"><label>性别</label>
+            <select id="pGender"><option>男</option><option>女</option><option>未知</option></select>
+          </div>
+        </div>
+        <div class="row" style="margin-top:4px">
+          <div><label>电话</label><input id="pPhone"></div>
+          <div><label>出生日期</label><input id="pBirth" placeholder="1990-01-01"></div>
+        </div>
+        <button class="btn" style="margin-top:12px" onclick="createPatient()">保存患者</button>
+      </div>
+
+      <div class="card">
+        <h2>就诊记录 <span class="tip" id="currentPatient"></span></h2>
+        <div id="encounterList"></div>
+
+        <h2 style="margin-top:18px">新增就诊 · 四诊录入</h2>
+        <div class="row">
+          <div><label>主诉</label><input id="eChief" placeholder="如：反复胃脘胀痛 2 周"></div>
+        </div>
+        <div class="row" style="margin-top:4px">
+          <div><label>望（神色形态、舌象）</label><textarea id="eWang"></textarea></div>
+          <div><label>闻（声息、气味）</label><textarea id="eWen"></textarea></div>
+        </div>
+        <div class="row" style="margin-top:4px">
+          <div><label>问（寒热、汗、饮食、二便、睡眠）</label><textarea id="eAsk"></textarea></div>
+          <div><label>切（脉象、按诊）</label><textarea id="eQie"></textarea></div>
+        </div>
+        <div class="row" style="margin-top:4px">
+          <div><label>证型（医师判定）</label><input id="eSyndrome" placeholder="如：脾胃虚寒证"></div>
+          <div><label>治法</label><input id="ePrinciple" placeholder="如：温中祛寒，补气健脾"></div>
+        </div>
+        <button class="btn" style="margin-top:12px" onclick="createEncounter()">保存就诊</button>
+        <div class="disclaimer">
+          系统仅辅助记录与校验，不产生诊断结论。所有证型与治法须由执业中医师判定并负责。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 开方 ========== -->
+  <section id="panel-rx" class="panel">
+    <div class="grid two">
+      <div class="card">
+        <h2>选择就诊 <span class="tip">先选中一条就诊记录</span></h2>
+        <ul class="list" id="rxEncounterList"></ul>
+      </div>
+      <div class="card">
+        <h2>处方 <span class="tip" id="rxTarget"></span></h2>
+
+        <label>从经典方剂载入</label>
+        <div class="chips" id="formulaChips"></div>
+
+        <div class="row" style="margin-top:12px">
+          <div style="flex:2"><label>药名</label><input id="rxHerb" placeholder="如：法半夏"></div>
+          <div class="fixed" style="width:100px"><label>克数</label><input id="rxGrams" type="number" value="9" min="0.5" step="0.5"></div>
+          <div class="fixed"><button class="btn ghost" onclick="addHerb()">加入</button></div>
+        </div>
+
+        <label style="margin-top:12px">是否妊娠</label>
+        <select id="rxPregnant"><option value="false">否</option><option value="true">是</option></select>
+
+        <table style="margin-top:12px">
+          <thead><tr><th>药名</th><th style="width:90px">克数</th><th style="width:70px"></th></tr></thead>
+          <tbody id="rxBody"></tbody>
+        </table>
+        <div id="rxEmpty" class="empty">尚未添加药物</div>
+
+        <div id="rxWarnings" style="margin-top:12px"></div>
+
+        <div class="row" style="margin-top:12px">
+          <div><label>用法备注</label><input id="rxNote" placeholder="如：水煎服，日一剂，早晚分服"></div>
+        </div>
+        <button class="btn" style="margin-top:12px" onclick="saveRx(false)">提交处方</button>
+        <button class="btn ghost" style="margin-top:12px" onclick="saveRx(true)">强行提交（留痕）</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 知识库 ========== -->
+  <section id="panel-knowledge" class="panel">
+    <div class="card">
+      <h2>知识检索 <span class="tip">古籍条文 / 方剂 / 中药</span></h2>
+      <div class="row">
+        <input id="kQuery" placeholder="如：少阳、脉浮紧、舌苔白腻" onkeydown="if(event.key==='Enter')doSearch()">
+        <div class="fixed"><button class="btn" onclick="doSearch()">检索</button></div>
+      </div>
+      <div id="kResult" style="margin-top:16px"></div>
+    </div>
+  </section>
+
+  <!-- ========== AI 助手 ========== -->
+  <section id="panel-assistant" class="panel">
+    <div class="card">
+      <h2>AI 辨证参考 <span class="tip">仅提供思路，不下诊断</span></h2>
+      <div class="row">
+        <div><label>主诉</label><input id="aChief" placeholder="如：恶寒发热 3 天，无汗身痛"></div>
+        <div class="fixed" style="width:90px"><label>年龄</label><input id="aAge" type="number"></div>
+        <div class="fixed" style="width:90px"><label>性别</label>
+          <select id="aGender"><option>男</option><option>女</option></select></div>
+      </div>
+      <div class="row" style="margin-top:4px">
+        <div><label>望</label><textarea id="aWang" placeholder="舌淡红，苔薄白"></textarea></div>
+        <div><label>闻</label><textarea id="aWen"></textarea></div>
+      </div>
+      <div class="row" style="margin-top:4px">
+        <div><label>问</label><textarea id="aAsk" placeholder="恶寒发热，无汗，头身疼痛，鼻塞"></textarea></div>
+        <div><label>切</label><textarea id="aQie" placeholder="脉浮紧"></textarea></div>
+      </div>
+      <button class="btn" style="margin-top:12px" onclick="askAI()">获取辨证参考</button>
+      <span class="tip" id="aiMode" style="margin-left:10px;color:var(--ink-3);font-size:12px"></span>
+      <div id="aiResult" style="margin-top:16px"></div>
+    </div>
+  </section>
+
+</main>
+
+<div class="toast" id="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
